@@ -115,7 +115,7 @@
       if (f.state === 'charge') { pz = Math.max(pz, Math.min(0.06, f.t * 0.0015)); if (f.t > 6) this.shake = Math.max(this.shake, 1.2); }
       else if (f.state === 'transform') {
         if (f.t < 40) { pz = Math.max(pz, 0.03 + f.t * 0.0028); this.shake = Math.max(this.shake, 1 + f.t * 0.05); }
-        if (f.t === 40) { this.camPunch = Math.max(this.camPunch || 0, 0.17); A.impact(this, 4, f.x, f.y - 40 * f.S); }
+        if (f.t === 40) { this.camPunch = Math.max(this.camPunch || 0, 0.17); if (!(KF.v40 && KF.v40.softTF)) A.impact(this, 4, f.x, f.y - 40 * f.S); } // v4.0.2: no invert / B&W impact frames on a transformation (pillar + rings carry it)
       }
     }
     S.pz += (pz - S.pz) * 0.12; if (S.pz > 0.002) this.camPunch = Math.max(this.camPunch || 0, S.pz);
@@ -313,7 +313,7 @@
       if (f.alpha === 0) continue;
       const [sx, sy] = scr(f.x, f.y - 40 * f.S);
       if (f.state === 'charge' && f.t > 10) focus(ctx, sx, sy, vw, vh, 44, 150 * z, '#0a0612', Math.min(0.2, (f.t - 10) * 0.01), sd + f.side * 97);
-      else if (f.state === 'transform' && f.t < 46) focus(ctx, sx, sy, vw, vh, 70, 110 * z, f.t < 40 ? '#0a0612' : '#ffffff', f.t < 40 ? 0.42 : 0.6, sd + f.side * 97);
+      else if (f.state === 'transform' && f.t < (KF.v40 && KF.v40.softTF ? 44 : 46)) focus(ctx, sx, sy, vw, vh, 70, 110 * z, f.t < 40 ? '#0a0612' : '#ffffff', f.t < 40 ? 0.42 : (KF.v40 && KF.v40.softTF ? 0.3 : 0.6), sd + f.side * 97); // v4.0.2: shorter, softer white burst
       if ((f.state === 'dash' || f.state === 'sdash' || f.state === 'vanish' || f.state === 'rush') && Math.abs(f.vx || 0) > 4) { // speed lines
         ctx.save(); ctx.globalAlpha = 0.4; ctx.fillStyle = '#ffffff';
         for (let i = 0; i < 14; i++) { const y = sy + (hash(i, sd) - 0.5) * 170, x = hash(i + 20, sd) * vw, l = 60 + hash(i + 40, sd) * 180; ctx.fillRect(x - l / 2, y, l, 1 + hash(i + 60, sd) * 2); }

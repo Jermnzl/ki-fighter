@@ -461,8 +461,9 @@
   function loop(now) {
     requestAnimationFrame(loop);
     let dt = now - last; last = now;
+    const realDt = dt <= 1000 ? dt : STEP; // v4.0: the fps meter counts real frame time (slow 250-1000 ms frames used to read as 60 fps, so auto quality never stepped down); >1 s gaps = tab hidden
     if (dt > 250) dt = STEP;
-    frames++; fpsT += dt;
+    frames++; fpsT += realDt;
     if (fpsT >= 1000) {
       const fps = Math.round(frames * 1000 / fpsT);
       if (KF.settings.fps) $('#fps').textContent = fps + ' fps @' + dpr.toFixed(1) + 'x';

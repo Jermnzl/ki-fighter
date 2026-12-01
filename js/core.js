@@ -1,7 +1,7 @@
 // KI FIGHTER core helpers: math, colour, glow sprite cache, synthesized sound.
 'use strict';
 const KF = (window.KF = window.KF || {});
-KF.VERSION = '3.9.3';
+KF.VERSION = '4.0.2';
 
 // Fallbacks for older Chromium / Samsung Internet builds that may lack
 // CanvasRenderingContext2D.ellipse or .roundRect. Native methods are wrapped

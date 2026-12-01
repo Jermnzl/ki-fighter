@@ -629,7 +629,7 @@
       ctx.save();
       ctx.translate(vw / 2, vh / 2); ctx.scale(z, z); ctx.translate(-cam.x, -cam.y);
       // shadows
-      for (const f of this.f) {
+      if (!(KF.v40 && KF.v40.shadows(this, ctx))) for (const f of this.f) { // v4.0: reflections, cast + contact shadows, light pools
         if (f.alpha === 0) continue;
         const h = clamp(1 + f.y / 200, 0.3, 1);
         ctx.fillStyle = `rgba(0,0,0,${0.3 * h})`; ctx.beginPath(); ctx.ellipse(f.x, 1, 18 * f.S * h, 4 * h, 0, 0, 6.3); ctx.fill();

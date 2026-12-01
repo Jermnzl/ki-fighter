@@ -275,7 +275,7 @@
     }
     // layer helper: parallax factor p
     const drawL = (img, p, py) => {
-      const z = cam.zoom;
+      const z = cam.zoom * (KF.v40 && KF.v40.dolly ? KF.v40.dolly(p) : 1); // v4.0.2: background dolly during beam clashes (1 otherwise)
       // screen = (world - cam*p) * z + centre
       const sx = (-LW / 2 - cam.x * p) * z + vw / 2;
       const sy = (img.top - cam.y * py - cam.groundY * (1 - py)) * z + vh / 2;
@@ -290,7 +290,8 @@
       for (let k = 0; k < 2; k++) { ctx.beginPath(); for (let x = 0; x <= vw; x += 24) { const y = vh * (0.18 + k * 0.08) + Math.sin(x * 0.008 + t * 0.012 + k) * 18 - cam.x * 0.02; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.strokeStyle = k ? 'rgba(160,110,255,0.12)' : 'rgba(80,255,190,0.14)'; ctx.lineWidth = 26; ctx.stroke(); }
       ctx.restore();
     }
-    drawL(st.far, 0.25, 0.25);
+    st.LW40 = LW; drawL((KF.v40 && KF.v40.layer(st, 'far')) || st.far, KF.v40 ? KF.v40.par(0.25) : 0.25, 0.25); // v4.0: depth-of-field copy when on
+    if (KF.v40) KF.v40.fog(ctx, st, cam, vw, vh, 0); // v4.0 depth fog on the far layer
     // drifting cloud / smoke band between far and mid (its own parallax 0.4 + slow wind)
     if (!low) {
       const cy = (-170 - cam.y * 0.4 - cam.groundY * 0.6) * z + vh / 2;
@@ -304,9 +305,10 @@
       const hg = ctx.createLinearGradient(0, hy - 90 * z, 0, hy + 40 * z); hg.addColorStop(0, L.haze + '0)'); hg.addColorStop(0.7, L.haze + '0.16)'); hg.addColorStop(1, L.haze + '0)');
       ctx.fillStyle = hg; ctx.fillRect(0, hy - 90 * z, vw, 130 * z);
     }
-    drawL(st.mid, 0.6, 0.6);
-    drawL(st.ground, 1, 1);
-    if (st.fore && !KF.fxLow) { const im = st.fore; blitV(ctx, im, (-LW / 2 - cam.x * 1.25) * z + vw / 2, (im.top + 4 - cam.y) * z + vh / 2, LW * z, im.h * z, vw, vh); } // v3.7 near foreground strip
+    drawL((KF.v40 && KF.v40.layer(st, 'mid')) || st.mid, KF.v40 ? KF.v40.par(0.6) : 0.6, 0.6);
+    if (KF.v40) KF.v40.fog(ctx, st, cam, vw, vh, 1); // v4.0 lighter fog on the mid layer
+    if (!(KF.v40 && KF.v40.ground(ctx, st, cam, vw, vh, LW))) drawL(st.ground, 1, 1); // v4.0 perspective floor (flat blit when off / low tier)
+    if (st.fore && !KF.fxLow) { const im = st.fore; blitV(ctx, im, (-LW / 2 - cam.x * (KF.v40 ? KF.v40.par(1.25) : 1.25)) * z + vw / 2, (im.top + 4 - cam.y) * z + vh / 2, LW * z, im.h * z, vw, vh); } // v3.7 near foreground strip
     if (st.scn && KF.scenery) KF.scenery.drawBack(ctx, st, cam, vw, vh, t); // v3.7 craters / marks / props / chunks (behind the fighters)
     if (!low) {
       // god rays from the key light
@@ -343,6 +345,7 @@
       if (q.y < -5) q.y = vh + 5; if (q.y > vh + 5) q.y = -5; if (q.x < -5) q.x = vw + 5; if (q.x > vw + 5) q.x = -5;
       if (a.kind === 'rain') { ctx.globalAlpha = 0.3 + 0.15 * sp; ctx.fillRect(q.x, q.y, sp, 9 * q.s * sp); continue; }
       const s = (a.kind === 'petal' ? 2.2 : 1.4) * q.s * sp;
+      if (sp === 2 && !low && KF.v40 && KF.v40.bokeh && KF.v40.bokeh(ctx, q.x, q.y, s * 2.2, a.color)) continue; // v4.0.2: soft additive, fades off the fighters
       if (sp === 2 && !low) { ctx.globalAlpha = 0.18; ctx.beginPath(); ctx.arc(q.x, q.y, s * 2.2, 0, 6.3); ctx.fill(); continue; }
       ctx.globalAlpha = a.kind === 'ember' ? 0.5 + 0.5 * Math.sin(t * 0.1 + q.p) : 0.75;
       if (a.kind === 'petal') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.p); ctx.fillRect(-s / 2, -s * 0.3, s, s * 0.6); ctx.restore(); }
