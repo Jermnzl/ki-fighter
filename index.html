@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#140c16">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Ki Fighter: Crimson Clash</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css?v=3.9.3">
+<style id="kf-err-style">
+#kf-err{display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483646;background:#1a0a10;color:#ffd0d0;border:2px solid #ff3a4a;border-radius:10px;padding:10px 12px 8px;font:12px/1.4 ui-monospace,Menlo,monospace;max-height:46vh;overflow:auto;white-space:pre-wrap;box-shadow:0 8px 30px #000}
+#kf-err.show{display:block}
+#kf-err .kf-err-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font:800 12px system-ui,sans-serif;color:#ff5a4a;letter-spacing:.04em}
+#kf-err .kf-err-h button{background:#ff5a4a;color:#fff;border:0;border-radius:6px;padding:4px 8px;font:800 11px system-ui}
+</style>
+<script>
+(function(){
+  var log='';
+  function show(msg){
+    log=(log?log+'\n\n':'')+String(msg);
+    function paint(){
+      var el=document.getElementById('kf-err');
+      if(!el){ el=document.createElement('div'); el.id='kf-err'; (document.body||document.documentElement).appendChild(el); }
+      el.className='show';
+      el.innerHTML='';
+      var h=document.createElement('div'); h.className='kf-err-h';
+      var s=document.createElement('span'); s.textContent='KI FIGHTER ERROR — screenshot this';
+      var b=document.createElement('button'); b.type='button'; b.textContent='Hide';
+      b.onclick=function(){ el.className=''; };
+      h.appendChild(s); h.appendChild(b); el.appendChild(h);
+      var pre=document.createElement('div'); pre.textContent=log; el.appendChild(pre);
+    }
+    if(document.body) paint(); else document.addEventListener('DOMContentLoaded', paint);
+  }
+  window.__kfErr=show;
+  window.onerror=function(m,src,l,c,e){
+    show(String(m||'error')+'\n'+(src||'')+(l?(':'+l+(c?':'+c:'')):'')+(e&&e.stack?('\n'+e.stack):''));
+  };
+  window.addEventListener('unhandledrejection', function(ev){
+    var r=ev&&ev.reason;
+    show('unhandled promise: '+(r&&(r.stack||r.message)||r||ev));
+  });
+})();
+</script>
+</head>
+<body>
+<div id="kf-err" aria-live="polite"></div>
+<canvas id="cv"></canvas>
+<div id="touch"></div>
+<button id="pauseBtn" class="hidden" aria-label="Pause">II</button>
+<div id="fps" class="hidden"></div>
+<div id="trainBar" class="hidden">
+  <button data-tr="dummy">DUMMY: <b id="trDummy">STAND</b></button>
+  <button data-tr="ki">∞ KI: <b id="trKi">OFF</b></button>
+  <button data-tr="list">COMBOS</button>
+  <button data-tr="reset">RESET</button>
+</div>
+<div id="trainList" class="combolist hidden"></div>
+
+<section id="title" class="screen">
+  <canvas id="titleArt"></canvas>
+  <div class="title-box">
+    <h1><span>KI FIGHTER</span><small>CRIMSON CLASH</small></h1>
+    <div class="ver">v3.9.3 · CEL VFX</div>
+    <button id="profile" class="profile" data-go="collection"></button>
+    <div class="menu menu3">
+      <button data-go="story" class="big">STORY</button>
+      <button data-go="arcade" class="big alt">ARCADE</button>
+      <button data-go="cpu" class="big vs">VS CPU</button>
+      <button data-go="survival" class="mid">Survival</button>
+      <button data-go="bossrush" class="mid">Boss Rush</button>
+      <button data-go="missions" class="mid">Missions</button>
+      <button data-go="2p" class="mid">2 Players</button>
+      <button data-go="training" class="mid">Training</button>
+      <button data-go="extras" class="mid alt2">Extras</button>
+      <button data-go="collection" class="mid gold">Collection</button>
+      <button data-go="howto" class="sm">How to play</button>
+      <button data-go="settings" class="sm">Settings</button>
+    </div>
+  </div>
+</section>
+
+<section id="select" class="screen hidden">
+  <header><button class="back" data-go="back">‹</button><h2 id="selTitle">CHOOSE YOUR FIGHTER</h2><div id="teamChip" class="chips"></div><div id="diff" class="chips"></div></header>
+  <div class="sel-body">
+    <div class="sel-preview"><canvas id="selCanvas"></canvas></div>
+    <div class="sel-info">
+      <div class="sel-name"><b id="selName"></b><span id="selSub"></span></div>
+      <p id="selDesc"></p>
+      <div id="selStats" class="stats"></div>
+      <div id="selForms" class="forms"></div>
+      <div id="roster" class="roster"></div>
+    </div>
+  </div>
+  <footer class="selfoot"><div id="selSlots" class="slots"></div><button id="costBtn" class="pill hidden">Outfit</button><button id="palBtn" class="pill">Palette: Original</button><button id="randBtn" class="pill">Random</button><button id="selOk" class="big">SELECT</button></footer>
+</section>
+
+<section id="stage" class="screen hidden">
+  <header><button class="back" data-go="back">‹</button><h2>CHOOSE A STAGE</h2></header>
+  <div id="stages" class="stages"></div>
+  <footer><button id="fightBtn" class="big">FIGHT!</button></footer>
+</section>
+
+<section id="pause" class="screen modal hidden">
+  <div class="panel">
+    <h2>PAUSED</h2>
+    <button data-act="resume" class="big">Resume</button>
+    <button data-act="restart">Restart match</button>
+    <button data-act="chars">Character select</button>
+    <button data-act="menu">Main menu</button>
+    <div class="row toggles"><label><input type="checkbox" data-set="sound"> Sound</label><label><input type="checkbox" data-set="vibrate"> Vibration</label></div>
+    <div class="row toggles"><label><input type="checkbox" data-set="music"> Music</label><label class="vol">Volume <input type="range" min="0" max="100" step="5" data-vol="volMaster"></label></div>
+  </div>
+</section>
+
+<section id="result" class="screen modal hidden">
+  <div class="panel wide">
+    <canvas id="resCanvas"></canvas>
+    <div>
+      <h2 id="resTitle">YOU WIN</h2>
+      <p id="resSub"></p>
+      <p id="resQuote" class="quote"></p>
+      <div id="resGain" class="gain"></div>
+      <div id="resBtns" class="resbtns">
+      <button data-act="rematch" class="big">Rematch</button>
+      <button data-act="chars">Character select</button>
+      <button data-act="menu">Main menu</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="howto" class="screen hidden scroll">
+  <header><button class="back" data-go="title">‹</button><h2>HOW TO PLAY</h2></header>
+  <div class="howto">
+    <div>
+      <h3>Phone</h3>
+      <ul>
+        <li><b>Left thumb:</b> joystick. Push up to jump, push up again in the air to fly. Pull down near the ground to land.</li>
+        <li><b>P / K:</b> punch and kick. Mash <b>P</b> for an auto combo, or chain light › medium › heavy: <b>P K K</b>.</li>
+        <li><b>↓ + K:</b> launcher. Then <b>DASH</b> to super-dash after them and keep going in the air. <b>↓ + K</b> in the air smashes them down.</li>
+        <li><b>KI:</b> ki blast (costs a little ki).</li>
+        <li><b>CHG:</b> hold to charge ki. You're open while charging!</li>
+        <li><b>SP:</b> special beam (50 ki). If two beams meet it's a <b>beam clash</b>: mash any button to push it back.</li>
+        <li><b>BLK:</b> hold to block. <b>DASH</b> zips forward; <b>BLK + DASH</b> teleports behind your rival.</li>
+        <li><b>PWR:</b> lights up at full ki. Power up into a new form. Kaizen has three!</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Combos</h3>
+      <div id="howCombos" class="combolist"></div>
+    </div>
+    <div>
+      <h3>Keyboard</h3>
+      <table class="keys" id="keyTable"></table>
+    </div>
+  </div>
+</section>
+
+<section id="settings" class="screen hidden scroll">
+  <header><button class="back" data-go="title">‹</button><h2>SETTINGS</h2></header>
+  <div class="settings">
+    <label>CPU difficulty <span class="chips" data-chips="difficulty" data-opts="easy,normal,hard,legend"></span></label>
+    <label>Rounds to win <span class="chips" data-chips="rounds" data-opts="1,2,3"></span></label>
+    <label>Round timer <span class="chips" data-chips="time" data-opts="60,99"></span></label>
+    <label><input type="checkbox" data-set="sound"> Sound</label>
+    <label><input type="checkbox" data-set="music"> Music</label>
+    <label class="vol">Master volume <input type="range" min="0" max="100" step="5" data-vol="volMaster"></label>
+    <label class="vol">Music volume <input type="range" min="0" max="100" step="5" data-vol="volMusic"></label>
+    <label class="vol">Effects volume <input type="range" min="0" max="100" step="5" data-vol="volSfx"></label>
+    <label>Visual effects <span class="chips" data-chips="fx" data-opts="auto,high,low"></span></label>
+    <label><input type="checkbox" data-set="vibrate"> Vibration on hits</label>
+    <label><input type="checkbox" data-set="fps"> Show FPS</label>
+    <label><input type="checkbox" data-set="damage"> Battle damage on fighters</label>
+    <label>Retro TV filter <span class="chips" data-chips="tv" data-opts="0,1,2" data-labels="Off,Film grain,VHS"></span></label>
+    <label><input type="checkbox" data-set="impact"> Impact flash frames on big hits</label>
+    <h3 class="sethead">Controls</h3>
+    <label>Touch button size <span class="chips" data-chips="touchSize" data-opts="0.85,1,1.15" data-labels="Small,Normal,Large"></span></label>
+    <label>Touch button opacity <span class="chips" data-chips="touchAlpha" data-opts="0.5,0.75,1" data-labels="50%,75%,100%"></span></label>
+    <label>Touch button layout <span class="chips" data-chips="touchLayout" data-opts="0,1" data-labels="Arc (compact),Classic"></span></label>
+    <div class="row wrap"><button class="pill" id="remapBtn">Remap keyboard (Player 1)</button><button class="pill" id="remapReset">Reset keys</button></div>
+    <p class="fine" id="padInfo">Gamepads work too: plug one in (or pair it) and press any button.</p>
+    <h3 class="sethead">Save data</h3>
+    <p class="fine" id="saveInfo"></p>
+    <div class="row wrap"><button class="pill" data-save="download">Download backup file</button><button class="pill" data-save="copy">Show backup code</button></div>
+    <div class="row wrap"><button class="pill" data-save="file">Import backup file</button><button class="pill" data-save="paste">Paste backup code</button><button class="pill" data-save="restore">Restore auto-backup</button></div>
+    <textarea id="saveCode" class="hidden" rows="4" spellcheck="false" placeholder="Paste a backup code here, then press Import code"></textarea>
+    <div class="row wrap"><button class="pill hidden" id="saveImport" data-save="import">Import code</button><button class="pill hidden" id="saveCopy" data-save="clip">Copy to clipboard</button></div>
+    <input type="file" id="saveFile" accept=".json,application/json,text/plain" class="hidden">
+    <div class="row wrap"><button class="pill danger" data-save="reset">Reset all progress</button></div>
+    <p class="fine" id="saveMsg"></p>
+    <p class="fine">Progress is saved on this device only (no accounts, no internet). Download a backup now and then so you never lose it.</p>
+    <p class="fine">All fighters, stages, art and sounds are original and made in code.</p>
+  </div>
+</section>
+
+<section id="story" class="screen hidden">
+  <header><button class="back" data-go="title">‹</button><h2>STORY</h2><div id="arcTabs" class="chips"></div></header>
+  <div class="story-body"><div id="arcInfo" class="arcinfo"></div><div id="chapters" class="chapters"></div></div>
+</section>
+
+<section id="dialog" class="screen hidden">
+  <canvas id="dlgBg"></canvas>
+  <canvas id="dlgL" class="dlgp left"></canvas><canvas id="dlgR" class="dlgp right"></canvas>
+  <div class="dlgchap" id="dlgChap"></div>
+  <button id="dlgSkip" class="pill dlgskip">Skip ›</button>
+  <div class="dlgbox" id="dlgBox"><b id="dlgName"></b><p id="dlgText"></p><i class="dlgnext">tap ▸</i></div>
+</section>
+
+<section id="choose" class="screen modal hidden">
+  <div class="panel choose"><h2 id="chTitle"></h2><p id="chQ" class="fine"></p><div id="chOpts" class="chopts"></div><button class="pill" id="chCancel">Back</button></div>
+</section>
+
+<section id="ladder" class="screen hidden">
+  <header><button class="back" id="ladBack">‹</button><h2 id="ladTitle">ARCADE</h2><div id="ladScore" class="ladscore"></div></header>
+  <div id="ladList" class="ladlist"></div>
+  <p id="ladNote" class="fine ladnote"></p>
+  <footer><button id="ladGo" class="big">FIGHT!</button></footer>
+</section>
+
+<section id="missions" class="screen hidden">
+  <header><button class="back" data-go="title">‹</button><h2>MISSIONS</h2><div id="misCount" class="ladscore"></div></header>
+  <div id="misTabs" class="mistabs"></div>
+  <div id="misList" class="mislist"></div>
+</section>
+
+<section id="collection" class="screen hidden">
+  <header><button class="back" data-go="title">‹</button><h2>COLLECTION</h2><div id="colTabs" class="chips"></div></header>
+  <div id="colBody" class="colbody"></div>
+</section>
+
+<section id="wishBox" class="screen modal hidden">
+  <div class="panel wish"><h2>MAKE A WISH</h2><p class="fine">Seven Star Shards gathered. Choose one.</p>
+    <div class="chopts"><button data-wish="revive" class="chopt"><b>REVIVE</b><span>Bring back a fallen teammate at 60% health</span></button><button data-wish="heal" class="chopt"><b>FULL HEAL</b><span>Restore your whole team to full health</span></button><button data-wish="ki" class="chopt"><b>POWER</b><span>Fill ki and the meteor gauge</span></button></div>
+  </div>
+</section>
+<div id="toasts"></div>
+
+<div id="rotate"><div><div class="phone"></div><p>Turn your phone sideways to fight</p></div></div>
+
+<script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/core.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/audio.js?v=3.9.3"></script>
+<script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/roster.js?v=3.9.3"></script>
+<script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/render.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/render2.js?v=3.9.3"></script>
+<script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/stages.js?v=3.9.3"></script>
+<script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/fighter.js?v=3.9.3"></script>
+<script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/roster3.js?v=3.9.3"></script>
+<script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/roster33.js?v=3.9.3"></script>
+<script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/game.js?v=3.9.3"></script>
+<script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/v3.js?v=3.9.3"></script>
+<script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/input.js?v=3.9.3"></script>
+<script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/ai.js?v=3.9.3"></script>
+<script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/progress.js?v=3.9.3"></script>
+<script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/modes.js?v=3.9.3"></script>
+<script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/ui.js?v=3.9.3"></script>
+<script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/screens.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/polish.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/gold.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/v33.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/v33ui.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/v34.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/render36.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/stages37.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/scenery37.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/supers37.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/audio37.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/roster37.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/story37.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/stages38.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/anime38.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/sprite38.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/vfx39.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/fix391.js?v=3.9.3"></script>
+  <script onerror="window.__kfErr&&window.__kfErr('Failed to load '+this.src)" src="js/v393.js?v=3.9.3"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "Ki Fighter: Crimson Clash",
+  "short_name": "Ki Fighter",
+  "description": "Anime 2D fighting game with ki blasts, beam clashes and transformations.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#140c16",
+  "theme_color": "#140c16",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
