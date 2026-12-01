@@ -8,7 +8,7 @@
 'use strict';
 (function () {
   if (!window.KF || !KF.drawFighter) return;
-  const V = '?v=4.1.0', TAU = Math.PI * 2;
+  const V = '?v=4.2.0', TAU = Math.PI * 2;
   const SPRITES = { kaizen: { base: 'img/kaizen/', json: 'kaizen-atlas.json' } };
   for (const id of ['sora', 'brakk', 'nyra', 'kiro', 'vela', 'zerath', 'mira', 'juno', 'tavi', 'halden']) SPRITES[id] = { base: 'img/fighters/' + id + '/', json: id + '-atlas.json' };
   const ALIAS = { colossus: 'zerath' }; // hidden raid boss = a giant Zerath (its slightly darker code palette is not re-rendered)
@@ -256,7 +256,7 @@
     const loc = (q) => { const c = Math.cos(rot), sn = Math.sin(rot); return [hip[0] + q[0] * c - q[1] * sn, hip[1] + q[0] * sn + q[1] * c]; };
     f._hand = loc(fH); f._head = loc(hc); f._foot = loc(fA);
     const fm = def.forms && def.forms[f.form];
-    if (f.form > 0 && fm && !ghost && f.flash <= 0 && !KF.fxLow && KF.drawGlow) {
+    if (f.form > 0 && fm && !ghost && f.flash <= 0 && !KF.fxLow && KF.drawGlow && !(KF.aura42 && KF.aura42.on && f._a42core === t)) { // v4.2: the cel aura has its own core
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       KF.drawGlow(ctx, fm.aura || '#ffd23a', hc[0], hc[1] - 6, 7 * ((fm.gold ? 2.9 : 2.3) + 0.15 * Math.sin(t * 0.25)), (fm.gold ? 0.5 : 0.32) + 0.05 * Math.min(3, f.form));
       ctx.restore(); if (f.alpha != null && f.alpha < 1) ctx.globalAlpha = f.alpha;

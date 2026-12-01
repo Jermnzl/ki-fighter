@@ -457,16 +457,16 @@
           const pill = st === 'own' ? '<em class="own">✓ OWNED</em>' : st === 'lock' ? `<em class="lock">🔒 LOCKED</em>` : st === 'poor' ? `<em class="poor">${it.cost} 💎 · need ${it.cost - d.crystals} more</em>` : `<em class="price">${it.cost} 💎</em>`;
           const b = card(`<canvas class="si"></canvas><div class="sx">${top ? `<small>${esc(top)}</small>` : ''}<b>${esc(name)}</b>${pill}</div>`, 's392 ' + st, () => {
             if (st === 'own') { KF.sfx('select'); P.toast('OWNED', full); return; }
-            if (st === 'lock') { KF.sfx('back'); P.toast('LOCKED', 'Unlock ' + (def ? def.name : 'this fighter') + ' first: ' + (P.HOW['fighter:' + f] || 'keep playing')); return; }
-            if (st === 'poor') { KF.sfx('back'); P.toast('Not enough crystals', 'You need ' + (it.cost - d.crystals) + ' more. Win matches, clear missions and earn achievements.'); return; }
+            if (st === 'lock') { KF.sfx('deny'); P.toast('LOCKED', 'Unlock ' + (def ? def.name : 'this fighter') + ' first: ' + (P.HOW['fighter:' + f] || 'keep playing')); return; }
+            if (st === 'poor') { KF.sfx('deny'); P.toast('Not enough crystals', 'You need ' + (it.cost - d.crystals) + ' more. Win matches, clear missions and earn achievements.'); return; }
             if (!b._arm || Date.now() - b._arm > 4000) { // first tap: arm
               for (const o of grid.querySelectorAll('.s392.arm')) { o.classList.remove('arm'); o._arm = 0; const e = o.querySelector('em.price'); if (e) e.textContent = e.dataset.p; }
               b._arm = Date.now(); b.classList.add('arm'); const e = b.querySelector('em.price'); if (e) { e.dataset.p = e.textContent; e.textContent = 'CONFIRM · ' + it.cost + ' 💎'; }
               KF.sfx('select'); clearTimeout(b._t); b._t = setTimeout(() => { b._arm = 0; b.classList.remove('arm'); if (e) e.textContent = e.dataset.p; }, 4000); return;
             }
             const r = P.buy(it);
-            if (r === 'ok') { KF.sfx('transform'); P.toast('BOUGHT!', full + ' · ' + d.crystals + ' 💎 left'); const y = box.scrollTop; renderCollection(); box.scrollTop = y; }
-            else { KF.sfx('back'); P.toast(r === 'poor' ? 'Not enough crystals' : r === 'locked' ? 'LOCKED' : 'OWNED', full); }
+            if (r === 'ok') { KF.sfx('buy'); P.toast('BOUGHT!', full + ' · ' + d.crystals + ' 💎 left'); const y = box.scrollTop; renderCollection(); box.scrollTop = y; }
+            else { KF.sfx('deny'); P.toast(r === 'poor' ? 'Not enough crystals' : r === 'locked' ? 'LOCKED' : 'OWNED', full); }
           });
           const cv = b.querySelector('canvas'), S0 = 56; cv.width = cv.height = Math.round(S0 * R); const g = cv.getContext('2d');
           try {

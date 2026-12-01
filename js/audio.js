@@ -8,10 +8,12 @@
   if (S.music == null) S.music = true;
   const Snd = KF.snd;
   const A = (KF.audio = { voices: 0, last: {}, loops: new Map() });
+  // v4.2: audio has its own seeded PRNG, so sound never consumes the game's Math.random sequence
+  const rand = (A.rand = (() => { let s = 20261201; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })());
 
   function makeIR(c, sec, decay) {
     const n = Math.floor(c.sampleRate * sec), b = c.createBuffer(2, n, c.sampleRate);
-    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay); }
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (rand() * 2 - 1) * Math.pow(1 - i / n, decay); }
     return b;
   }
   function curve(k) { const n = 512, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * 2 / (n - 1) - 1; /* v3.7: symmetric curve, no DC offset */ c[i] = (1 + k) * x / (1 + k * Math.abs(x)); } return c; }
@@ -28,7 +30,7 @@
     A.musRev = c.createGain(); A.musRev.gain.value = 0.3; A.music.connect(A.musRev); A.musRev.connect(A.rev);
     A.dist = c.createWaveShaper(); A.dist.curve = curve(6); A.distOut = c.createGain(); A.distOut.gain.value = 0.5; A.dist.connect(A.distOut); A.distOut.connect(A.sfx);
     const len = c.sampleRate; Snd.noiseBuf = c.createBuffer(1, len, c.sampleRate);
-    const d = Snd.noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const d = Snd.noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = rand() * 2 - 1;
     A.applyVolume();
     // iOS/Android: play a silent buffer inside the gesture
     try { const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); } catch (e) {}
@@ -47,7 +49,7 @@
   document.addEventListener('visibilitychange', () => { if (!Snd.ctx) return; if (document.hidden) Snd.ctx.suspend().catch(() => {}); else Snd.ctx.resume().catch(() => {}); });
 
   const ready = () => Snd.ctx && Snd.ctx.state === 'running';
-  const vary = (v, k) => v * (1 + (Math.random() * 2 - 1) * (k || 0.06));
+  const vary = (v, k) => v * (1 + (rand() * 2 - 1) * (k || 0.06));
   function env(g, t, a, peak, dec, hold) {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
@@ -58,6 +60,11 @@
   // oscillator voice
   function osc(type, f0, f1, dur, vol, o) {
     o = o || {}; const c = Snd.ctx, t = c.currentTime + (A.tOff || 0) + (o.when || 0);
+    // v4.2 clean-up rules for sound effects (music voices pass a dest and are left as they were):
+    // raw saw / square voices get a gentle low-pass (no fizzy upper harmonics), sweeps stop at 6 kHz, 5 ms minimum attack
+    const sfxV = !o.dest || o.dest === A.amb;
+    if (sfxV && (type === 'sawtooth' || type === 'square')) { const top = Math.max(f0, f1); if (!o.lp) o = Object.assign({}, o, { lp: Math.min(4200, Math.max(1400, top * 5)) }); if (o.lp1 > 6000) o = Object.assign({}, o, { lp1: 6000 }); }
+    if (sfxV && (o.a || 0) < 0.005) o = Object.assign({}, o, { a: 0.005 });
     const v = c.createOscillator(), g = c.createGain();
     v.type = type; v.frequency.setValueAtTime(Math.max(20, f0), t);
     if (f1 !== f0) (o.lin ? v.frequency.linearRampToValueAtTime(Math.max(20, f1), t + dur) : v.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur));
@@ -72,12 +79,22 @@
   // filtered noise voice
   function nz(dur, vol, freq, o) {
     o = o || {}; const c = Snd.ctx, t = c.currentTime + (A.tOff || 0) + (o.when || 0);
-    const s = c.createBufferSource(); s.buffer = Snd.noiseBuf; s.loop = true; s.playbackRate.value = o.rate || 1;
-    const f = c.createBiquadFilter(); f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(freq, t); f.Q.value = o.q || 1;
+    // v4.2: sound-effect noise is pink (A.pink, darker = no white hiss); bright high-pass layers become band-limited and
+    // quieter, narrow high resonances are softened, nothing sweeps above 9 kHz. Music keeps the original white noise.
+    const sfxV = !o.dest || o.dest === A.amb;
+    let type = o.type || 'bandpass', q = o.q || 1;
+    if (sfxV) {
+      if (type === 'highpass' && freq >= 2500) { type = 'bandpass'; freq = Math.min(9000, freq * 1.25); q = 0.8; vol *= 0.6; }
+      if (q >= 3 && freq >= 3000) vol *= 0.7;
+      freq = Math.min(freq, 9000); if (o.f1 > 9000) o = Object.assign({}, o, { f1: 9000 });
+      if ((o.a || 0) < 0.004) o = Object.assign({}, o, { a: 0.004 });
+    }
+    const s = c.createBufferSource(); s.buffer = (sfxV && A.pink) || Snd.noiseBuf; s.loop = true; s.playbackRate.value = o.rate || 1;
+    const f = c.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
     if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + dur);
     const g = c.createGain(); env(g, t, o.a || 0.003, vol, dur, o.hold);
     s.connect(f); f.connect(g); g.connect(o.dest || (o.dist ? A.dist : A.sfx));
-    s.start(t, Math.random() * 0.5); track(s, t + (o.a || 0.003) + (o.hold || 0) + dur + 0.05);
+    s.start(t, rand() * 0.5); track(s, t + (o.a || 0.003) + (o.hold || 0) + dur + 0.05);
   }
   KF.synth = { osc, nz };
 
@@ -101,7 +118,7 @@
     },
     block() { osc('triangle', vary(1250), 880, 0.07, 0.24); osc('square', vary(2500), 2100, 0.03, 0.08, { lp: 5000 }); nz(0.06, 0.28, 3600, { q: 2.5 }); nz(0.05, 0.18, 600, { type: 'lowpass' }); },
     blast() { osc('sawtooth', vary(900), 200, 0.16, 0.16, { lp: 3000, lp1: 600 }); osc('sine', 480, 140, 0.18, 0.22); nz(0.16, 0.2, 2600, { f1: 700 }); },
-    boom() { osc('sine', vary(95), 28, 0.7, 0.85); osc('sawtooth', 70, 30, 0.4, 0.25, { dist: true, lp: 600 }); nz(0.65, 0.6, 1100, { type: 'lowpass', f1: 90, q: 0.5 }); nz(0.5, 0.18, 2500, { when: 0.05, f1: 400, q: 0.6 }); for (let i = 0; i < 5; i++) nz(0.03, 0.12, 3000 + Math.random() * 3000, { when: 0.08 + Math.random() * 0.35, q: 3 }); },
+    boom() { osc('sine', vary(95), 28, 0.7, 0.85); osc('sawtooth', 70, 30, 0.4, 0.25, { dist: true, lp: 600 }); nz(0.65, 0.6, 1100, { type: 'lowpass', f1: 90, q: 0.5 }); nz(0.5, 0.18, 2500, { when: 0.05, f1: 400, q: 0.6 }); for (let i = 0; i < 5; i++) nz(0.03, 0.12, 3000 + rand() * 3000, { when: 0.08 + rand() * 0.35, q: 3 }); },
     charge() { nz(0.3, 0.12, 300, { f1: 1200, q: 0.8 }); osc('sine', 110, 220, 0.3, 0.1, { vib: 12, vibAmt: 10 }); },
     dash() { nz(0.18, 1.0, 500, { f1: 3000, q: 1.0 }); nz(0.12, 0.35, 200, { type: 'lowpass', f1: 600 }); },
     vanish() { osc('sine', 1800, 260, 0.12, 0.2); osc('sine', 260, 2200, 0.13, 0.16, { when: 0.08 }); nz(0.12, 0.15, 6000, { type: 'highpass', when: 0.05 }); osc('triangle', 2637, 2637, 0.25, 0.05, { when: 0.12 }); },
@@ -136,8 +153,8 @@
       nz(dur, 0.12, 1800, { q: 1.2, f1: 2600, a: 0.1 });
     },
     goldburst() { SFX.boom(); osc('sawtooth', 60, 900, 0.5, 0.18, { lp: 800, lp1: 7000 }); [587, 740, 880, 1175, 1480].forEach((f, i) => osc('triangle', f, f, 0.9, 0.06, { when: 0.05 + i * 0.05, vib: 6, vibAmt: 5 })); nz(0.9, 0.2, 6000, { type: 'highpass', f1: 9000, when: 0.05 }); },
-    zap() { for (let i = 0; i < 3; i++) nz(0.03, 0.22, 3500 + Math.random() * 3000, { when: i * 0.035, q: 4 }); osc('square', 1800, 600, 0.06, 0.05, { lp: 5000 }); },
-    stagebreak() { SFX.boom(); nz(1.2, 0.35, 600, { type: 'lowpass', f1: 80, when: 0.1 }); for (let i = 0; i < 10; i++) nz(0.05, 0.16, 1500 + Math.random() * 4000, { when: 0.1 + Math.random() * 0.9, q: 2 }); },
+    zap() { for (let i = 0; i < 3; i++) nz(0.03, 0.22, 3500 + rand() * 3000, { when: i * 0.035, q: 4 }); osc('square', 1800, 600, 0.06, 0.05, { lp: 5000 }); },
+    stagebreak() { SFX.boom(); nz(1.2, 0.35, 600, { type: 'lowpass', f1: 80, when: 0.1 }); for (let i = 0; i < 10; i++) nz(0.05, 0.16, 1500 + rand() * 4000, { when: 0.1 + rand() * 0.9, q: 2 }); },
   }; A.SFX = SFX; A.osc = osc; A.nz = nz; // v3.4: exposed so new synth sounds can be added
   KF.sfx = function (name, str) {
     if (S.sound === false || !ready()) return;

@@ -5,7 +5,7 @@
 (function () {
   const A = KF.audio, Snd = KF.snd, S = KF.settings, SFX = A.SFX, osc = A.osc, nz = A.nz;
   const ready = () => Snd.ctx && Snd.ctx.state === 'running';
-  const vary = (v, k) => v * (1 + (Math.random() * 2 - 1) * (k || 0.06));
+  const vary = (v, k) => v * (1 + (A.rand() * 2 - 1) * (k || 0.06));
   const now = () => Snd.ctx.currentTime + (A.tOff || 0);
 
   // ---------- impacts: punch vs kick, by strength ----------
@@ -37,7 +37,7 @@
       nz(0.26, 0.55, 900, { type: 'lowpass', f1: 110, q: 0.7 });
       nz(0.05, 0.42, 4600, { type: 'highpass' });
       nz(0.4, 0.14, 380, { when: 0.05, f1: 90, q: 0.5 });                     // debris tail
-      for (let i = 0; i < 3; i++) nz(0.03, 0.08, 2000 + Math.random() * 2500, { when: 0.08 + i * 0.05 + Math.random() * 0.03, q: 3 });
+      for (let i = 0; i < 3; i++) nz(0.03, 0.08, 2000 + A.rand() * 2500, { when: 0.08 + i * 0.05 + A.rand() * 0.03, q: 3 });
       if (str === 'X') { nz(0.5, 0.25, 260, { f1: 2600, q: 0.6 }); osc('sine', 60, 30, 0.6, 0.45, { when: 0.02 }); }
     }
   }
@@ -63,7 +63,7 @@
   SFX.finisher = function () {
     A.duckHit(0.35, 0.4);
     SFX.boom(); osc('sine', 48, 22, 1.6, 0.7); nz(1.6, 0.4, 700, { type: 'lowpass', f1: 50, q: 0.5, when: 0.05 });
-    for (let i = 0; i < 12; i++) nz(0.05, 0.12, 1200 + Math.random() * 4000, { when: 0.15 + Math.random() * 1.2, q: 2 }); // rubble
+    for (let i = 0; i < 12; i++) nz(0.05, 0.12, 1200 + A.rand() * 4000, { when: 0.15 + A.rand() * 1.2, q: 2 }); // rubble
     nz(1.0, 0.18, 3000, { type: 'highpass', f1: 9000, when: 0.02 });
   };
   SFX.cutin = function (o) {
@@ -75,11 +75,11 @@
   SFX.crowd = function (o) { // cheer: formant-filtered noise swell + claps
     const big = o && o.big, c = Snd.ctx, t = now(), dur = big ? 2.2 : 1.1;
     for (const [fq, q, v] of [[650, 2.2, 0.32], [1100, 2.5, 0.22], [2400, 2.8, 0.12]]) nz(dur, v * (big ? 2 : 1.4), fq, { q, a: 0.12 });
-    const n = big ? 26 : 10; for (let i = 0; i < n; i++) nz(0.02, 0.14, 1800 + Math.random() * 1500, { when: 0.05 + Math.random() * dur * 0.8, q: 1.5 });
+    const n = big ? 26 : 10; for (let i = 0; i < n; i++) nz(0.02, 0.14, 1800 + A.rand() * 1500, { when: 0.05 + A.rand() * dur * 0.8, q: 1.5 });
     if (big) osc('sawtooth', 180, 230, 1.4, 0.03, { lp: 900, a: 0.3 }); void c; void t;
   };
-  SFX.clashgrind = function () { nz(0.12, 0.3, 240 + Math.random() * 200, { q: 4 }); osc('square', vary(70), 55, 0.1, 0.12, { lp: 700 }); };
-  SFX.crumble = function () { for (let i = 0; i < 6; i++) nz(0.06, 0.24, 500 + Math.random() * 1600, { when: i * 0.05 + Math.random() * 0.04, q: 1.8 }); nz(0.5, 0.36, 260, { type: 'lowpass', f1: 80 }); };
+  SFX.clashgrind = function () { nz(0.12, 0.3, 240 + A.rand() * 200, { q: 4 }); osc('square', vary(70), 55, 0.1, 0.12, { lp: 700 }); };
+  SFX.crumble = function () { for (let i = 0; i < 6; i++) nz(0.06, 0.24, 500 + A.rand() * 1600, { when: i * 0.05 + A.rand() * 0.04, q: 1.8 }); nz(0.5, 0.36, 260, { type: 'lowpass', f1: 80 }); };
   Object.assign(A.GAP || {}, {});
 
   // ---------- layered loops: ki charge (sub + rising chord + crackle + aura whoosh), beam sustain, clash grind ----------
@@ -132,18 +132,18 @@
   };
   const EV = {
     wind() { nz(2.5, 0.12, 300, { f1: 900, q: 0.8, a: 0.9, dest: ensureBus() }); },
-    rock() { for (let i = 0; i < 4; i++) nz(0.05, 0.06, 900 + Math.random() * 900, { when: i * 0.12 + Math.random() * 0.06, q: 2, dest: ensureBus() }); },
-    bird() { const f = 2400 + Math.random() * 1200; for (let i = 0; i < 3; i++) osc('sine', f, f * 1.25, 0.07, 0.03, { when: i * 0.11, dest: ensureBus() }); },
-    chime() { const f = [1047, 1175, 1319, 1568][(Math.random() * 4) | 0]; osc('sine', f, f, 1.4, 0.025, { dest: ensureBus() }); osc('sine', f * 2.01, f * 2.01, 0.9, 0.01, { dest: ensureBus() }); },
+    rock() { for (let i = 0; i < 4; i++) nz(0.05, 0.06, 900 + A.rand() * 900, { when: i * 0.12 + A.rand() * 0.06, q: 2, dest: ensureBus() }); },
+    bird() { const f = 2400 + A.rand() * 1200; for (let i = 0; i < 3; i++) osc('sine', f, f * 1.25, 0.07, 0.03, { when: i * 0.11, dest: ensureBus() }); },
+    chime() { const f = [1047, 1175, 1319, 1568][(A.rand() * 4) | 0]; osc('sine', f, f, 1.4, 0.025, { dest: ensureBus() }); osc('sine', f * 2.01, f * 2.01, 0.9, 0.01, { dest: ensureBus() }); },
     creak() { osc('sawtooth', 90, 70, 0.6, 0.02, { lp: 500, vib: 20, vibAmt: 15, dest: ensureBus() }); nz(0.4, 0.04, 3000, { q: 6, dest: ensureBus() }); },
     horn() { osc('sawtooth', 73, 73, 1.8, 0.05, { lp: 380, a: 0.3, dest: ensureBus() }); osc('sawtooth', 110, 110, 1.8, 0.03, { lp: 380, a: 0.3, dest: ensureBus() }); },
     drip() { osc('sine', 1800, 700, 0.05, 0.03, { dest: ensureBus() }); },
     whisper() { nz(1.4, 0.05, 1600, { q: 5, f1: 900, a: 0.4, dest: ensureBus() }); nz(1.2, 0.04, 2600, { q: 6, f1: 1700, a: 0.5, when: 0.3, dest: ensureBus() }); },
     drone() { osc('sine', 55, 52, 3, 0.06, { a: 1, dest: ensureBus() }); osc('sine', 82.4, 80, 3, 0.03, { a: 1, dest: ensureBus() }); },
-    clank() { const f = 900 + Math.random() * 500; osc('square', f, f * 0.98, 0.25, 0.018, { lp: 4000, dest: ensureBus() }); osc('sine', f * 2.7, f * 2.7, 0.4, 0.01, { dest: ensureBus() }); nz(0.03, 0.05, 3000, { q: 2, dest: ensureBus() }); },
+    clank() { const f = 900 + A.rand() * 500; osc('square', f, f * 0.98, 0.25, 0.018, { lp: 4000, dest: ensureBus() }); osc('sine', f * 2.7, f * 2.7, 0.4, 0.01, { dest: ensureBus() }); nz(0.03, 0.05, 3000, { q: 2, dest: ensureBus() }); },
     hiss() { nz(1.2, 0.05, 4500, { type: 'highpass', a: 0.1, dest: ensureBus() }); },
     cheerSmall() { for (const [fq, q] of [[650, 2.2], [1150, 2.5]]) nz(1.3, 0.05, fq, { q, a: 0.3, dest: ensureBus() }); },
-    clap() { for (let i = 0; i < 8; i++) nz(0.02, 0.04, 1800 + Math.random() * 1400, { when: Math.random() * 0.6, q: 1.5, dest: ensureBus() }); },
+    clap() { for (let i = 0; i < 8; i++) nz(0.02, 0.04, 1800 + A.rand() * 1400, { when: A.rand() * 0.6, q: 1.5, dest: ensureBus() }); },
   };
   const amb = (KF.amb = { cur: null, nodes: [], timer: 0 });
   function ensureBus() { if (Snd.ctx && (!A.amb || A.amb.context !== Snd.ctx)) { A.amb = Snd.ctx.createGain(); A.amb.gain.value = 0.9; A.amb.connect(A.sfx); } return A.amb; }
@@ -152,13 +152,13 @@
     if (!ready() || S.sound === false) return;
     const c = Snd.ctx, d = AMB[id] || AMB.wastes, t = now(), bus = ensureBus();
     for (const [fq, q, vol, type, wob] of d.bed) {
-      const s = c.createBufferSource(); s.buffer = Snd.noiseBuf; s.loop = true; s.playbackRate.value = 0.9 + Math.random() * 0.2;
+      const s = c.createBufferSource(); s.buffer = Snd.noiseBuf; s.loop = true; s.playbackRate.value = 0.9 + A.rand() * 0.2;
       const f = c.createBiquadFilter(); f.type = type; f.frequency.value = fq; f.Q.value = q;
       const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 1.5);
       s.connect(f); f.connect(g); g.connect(bus); s.start(t); amb.nodes.push(s);
       if (wob) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = wob; lg.gain.value = vol * 0.6; l.connect(lg); lg.connect(g.gain); l.start(t); amb.nodes.push(l); }
     }
-    const tick = () => { if (amb.cur !== id) return; for (const [n, every] of d.ev) if (Math.random() < 1 / every) try { EV[n](); } catch (e) {} };
+    const tick = () => { if (amb.cur !== id) return; for (const [n, every] of d.ev) if (A.rand() < 1 / every) try { EV[n](); } catch (e) {} };
     amb.timer = setInterval(tick, 1000);
   };
   amb.stop = function () { clearInterval(amb.timer); amb.timer = 0; for (const n of amb.nodes) try { n.stop(); } catch (e) {} amb.nodes = []; amb.cur = null; };

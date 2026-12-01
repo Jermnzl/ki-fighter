@@ -112,11 +112,11 @@
     S.t++;
     const o = rv(g); if (o.hp < S.lastHp) S.hitAt = S.t; S.lastHp = o.hp;
     if (S.t % 15 === 0 && !S.done) placeArrow(STEPS[S.i]);
-    if (S.done) { if (--S.wait <= 0) { S.i++; if (S.i >= STEPS.length) return toFight(); beginStep(g); } return; }
+    if (S.done) { if (--S.wait <= 0) { S.i++; if (S.i >= STEPS.length) return toFight(); KF.sfx('tutnext'); beginStep(g); } return; }
     const st = STEPS[S.i];
     if (st.dummy === 'heavy') { const f = me(g); if (Math.abs(o.x - f.x) > 120) o.x = f.x + f.facing * 60; }
     let ok = false; try { ok = st.ok(g, S); } catch (e) {}
-    if (ok) { S.done = 1; S.wait = 55; KF.sfx('announce'); g.setBanner('GREAT!', 45, '#7dff9a'); box.classList.add('good'); arrow.classList.add('hidden'); setHot(null); return; }
+    if (ok) { S.done = 1; S.wait = 55; KF.sfx('tutok'); g.setBanner('GREAT!', 45, '#7dff9a'); box.classList.add('good'); arrow.classList.add('hidden'); setHot(null); return; }
     if (++S.stuck === STUCK) { fail('Take your time. ' + st.text); }
   }
   function fail(msg) {

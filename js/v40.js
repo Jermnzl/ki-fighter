@@ -15,7 +15,7 @@
   const GP = KF.Game.prototype, TAU = Math.PI * 2;
   const OFF = new Set(((location.search.match(/[?&]v40off=([^&]*)/) || [])[1] || '').split(',').filter(Boolean)); // debug / perf A-B only
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-  const D = (KF.v40 = { on: true, cam: { swoop: true, tilt: false } /* tilt-while-tracking off by default: rotating the whole stage costs ~7.7 ms/frame on software canvas; supers keep their roll */, g: null, ctx: null, lvl: 0, tilt: 0, stats: { lit: 0, floor: 0, beams: 0, blasts: 0, frames: 0 } });
+  const D = (KF.v40 = { on: true, auraEvery: 1 /* v4.2: aura-lit fighters rebuild the light overlay 1 frame less often (the flickering cel aura hides it; pays for the aura fills) */, cam: { swoop: true, tilt: false } /* tilt-while-tracking off by default: rotating the whole stage costs ~7.7 ms/frame on software canvas; supers keep their roll */, g: null, ctx: null, lvl: 0, tilt: 0, stats: { lit: 0, floor: 0, beams: 0, blasts: 0, frames: 0 } });
   // 4 = everything, 3 = auto tier 1 (no reflections / one rim), 2 = tier 2 or FX Low (no per-fighter lighting buffers),
   // 1 = tier 3 (flat floor, blob shadows; beam shading + camera stay), 0 = off
   D.level = function () {
@@ -141,7 +141,7 @@
     if (g.clash && g.clash.p) consider(g.clash.p.x, g.clash.p.y, '#ffffff', 1.1);
     for (const q of g.projectiles || []) consider(q.x, q.y, q.color || '#fff', 0.75);
     const ch = f.state === 'charge' || f.state === 'transform';
-    if (ch || f.form > 0) { out.ki = f.kiColor ? f.kiColor() : '#ffd060'; out.kiA = ch ? (f.state === 'transform' ? 0.95 : 0.8) : 0.38 + 0.06 * Math.sin((g.time || 0) * 0.2); }
+    if (ch || f.form > 0) { out.ki = f.kiColor ? f.kiColor() : '#ffd060'; out.kiA = ch ? (f.state === 'transform' ? 0.95 : 0.8) : 0.38 + 0.06 * Math.sin((g.time || 0) * 0.2); if (f._a42k && (g.time || 0) - (f._a42t || -9) < 3) out.kiA = Math.min(1, out.kiA * f._a42k); } // v4.2: rim pulses with the aura flames
     const n = Math.hypot(out.dx, out.dy) || 1; out.dx /= n; out.dy /= n;
     return out;
   }
@@ -173,7 +173,7 @@
     const m = ctx.getTransform(), S = (f.S || 1) * (f.sizeMul || 1), sc0 = Math.hypot(m.a, m.b);
     const feetX = m.a * f.x + m.c * f.y + m.e, feetY = m.b * f.x + m.d * f.y + m.f;
     let b = BUF.get(f);
-    const every = D.llvl >= 4 ? 2 : 3, slow = (D.allReuse || !!SLOW[f.state]) && !Lt.add;
+    const every = (D.llvl >= 4 ? 2 : 3) + (D.auraEvery && f._a42core != null && f._a42core === ((f.anim != null ? f.anim : f.t) || 0) ? D.auraEvery : 0), slow = (D.allReuse || !!SLOW[f.state]) && !Lt.add;
     const reuse = b && b.ok && slow && b.facing === f.facing && Math.abs(b.sc0 - sc0) < sc0 * 0.03 && (D.stats.frames + (f.side | 0)) % every !== 0 && b.frame >= D.stats.frames - every;
     if (reuse) { // cached overlay, re-anchored to the feet
       const r = oDF.apply(this, arguments);
@@ -242,7 +242,7 @@
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (const f of g.f) {
         if (f.alpha === 0) continue; const ch = f.state === 'charge' || f.state === 'transform';
-        if (ch || f.form > 0) { const kc = f.kiColor(), hgt = clamp(1 + f.y / 160, 0.15, 1); blob(ctx, f.x, 2, 78 * f.S * (ch ? 1.15 : 0.9), 13, kc, (ch ? 0.34 : 0.15) * hgt); }
+        if (ch || f.form > 0) { const kc = f.kiColor(), hgt = clamp(1 + f.y / 160, 0.15, 1); const ak = f._a42k && (g.time || 0) - (f._a42t || -9) < 3 ? f._a42k : 1; blob(ctx, f.x, 2, 78 * f.S * (ch ? 1.15 : 0.9) * (0.9 + 0.1 * ak), 13, kc, Math.min(0.6, (ch ? 0.34 : 0.15) * hgt * ak)); } // v4.2: floor pool flickers with the aura
         const B = f.beam;
         if (B && B.phase !== 'start') {
           const k = B.phase === 'end' ? Math.max(0, 1 - B.t / 10) : 1, step = 70, n = Math.min(14, Math.ceil(B.len / step));
