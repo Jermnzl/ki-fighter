@@ -8,7 +8,7 @@
 'use strict';
 (function () {
   if (!window.KF || !KF.drawFighter) return;
-  const V = '?v=4.0.2', TAU = Math.PI * 2;
+  const V = '?v=4.1.0', TAU = Math.PI * 2;
   const SPRITES = { kaizen: { base: 'img/kaizen/', json: 'kaizen-atlas.json' } };
   for (const id of ['sora', 'brakk', 'nyra', 'kiro', 'vela', 'zerath', 'mira', 'juno', 'tavi', 'halden']) SPRITES[id] = { base: 'img/fighters/' + id + '/', json: id + '-atlas.json' };
   const ALIAS = { colossus: 'zerath' }; // hidden raid boss = a giant Zerath (its slightly darker code palette is not re-rendered)

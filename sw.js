@@ -1,7 +1,7 @@
 // Offline cache for Ki Fighter. Bump CACHE and the asset ?v= query together on every release.
 // HTML is always network-first and is only cached in THIS version's store, so a stale
 // worker can never mix an old index.html with new scripts (or the other way around).
-const VERSION = '4.0.2';
+const VERSION = '4.1.0';
 const CACHE = 'kifighter-v' + VERSION;
 // Roster Blender atlases (img/fighters/<id>/*) are all precached so every fighter's new art works offline (Lauren: size is fine).
 const FILES = [
@@ -43,7 +43,7 @@ const FILES = [
   'js/vfx39.js?v=' + VERSION,
   'js/fix391.js?v=' + VERSION,
   'js/v393.js?v=' + VERSION,
-  'js/v40.js?v=' + VERSION,
+  'js/v40.js?v=' + VERSION, 'js/tut41.js?v=' + VERSION,
   // v3.9.2 HD portrait frames (story / dialogue / cut-ins / menus)
   'img/kaizen/kaizen-hd-body.webp?v=' + VERSION,
   'img/kaizen/kaizen-hd-hair.webp?v=' + VERSION,
